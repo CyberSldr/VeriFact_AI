@@ -2,6 +2,25 @@ import datetime
 from google.genai import types
 import streamlit as st
 import requests
+import urllib.request
+import urllib.parse
+import xml.etree.ElementTree as ET
+
+def fetch_live_news(query, max_results=5):
+    try:
+        url = f'https://news.google.com/rss/search?q={urllib.parse.quote(query)}&hl=en-NG&gl=NG&ceid=NG:en'
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            root = ET.fromstring(resp.read())
+        items = []
+        for item in root.findall('.//item')[:max_results]:
+            title = item.findtext('title', '')
+            pub_date = item.findtext('pubDate', '')
+            items.append(f'- {title} ({pub_date})')
+        return '\n'.join(items) if items else 'No recent news headlines found.'
+    except Exception:
+        return 'Live news lookup unavailable.'
+
 import time
 
 from google import genai
@@ -53,7 +72,8 @@ if st.button("Verify Claim", type="primary"):
             
             st.write("Step 2: Scanning live global news & running AI analysis (takes ~5-8s)...")
             current_date = datetime.date.today().strftime('%B %d, %Y')
-            prompt = (f'Today is {current_date}. Use live Google Search to verify recent news before answering. ' + 
+            live_news = fetch_live_news(user_input)
+            prompt = (f'Today is {current_date}. Here are live Google News headlines retrieved right now:\n{live_news}\n\nUse these live headlines and your knowledge to verify recent events accurately. ' + 
                 f"Analyze this claim for misinformation potential: '{user_input}'. "
                 "Structure your response with: \n"
                 "1. Credibility Score (0-100%)\n"
@@ -70,10 +90,7 @@ if st.button("Verify Claim", type="primary"):
                     response = client.models.generate_content(
                         model=m,
                         contents=prompt,
-                        config=types.GenerateContentConfig(
-                            tools=[{"google_search": {}}],
-                            http_options={"timeout": 12000}
-                        )
+                        config=types.GenerateContentConfig(http_options={"timeout": 12000})
                     )
                     ai_text = response.text
                     status.update(label="? Analysis Complete!", state="complete", expanded=False)
