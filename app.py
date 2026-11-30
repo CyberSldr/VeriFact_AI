@@ -1,3 +1,5 @@
+import datetime
+from google.genai import types
 import streamlit as st
 import requests
 import time
@@ -50,7 +52,8 @@ if st.button("Verify Claim", type="primary"):
             claims = get_fact_check(user_input)
             
             st.write("Step 2: Initializing AI Linguistic Analysis...")
-            prompt = (
+            current_date = datetime.date.today().strftime('%B %d, %Y')
+                prompt = (f'Today is {current_date}. Use live Google Search to verify recent news before answering. ' + 
                 f"Analyze this claim for misinformation potential: '{user_input}'. "
                 "Structure your response with: \n"
                 "1. Credibility Score (0-100%)\n"
@@ -63,10 +66,7 @@ if st.button("Verify Claim", type="primary"):
             max_retries = 3
             for i in range(max_retries):
                 try:
-                    response = client.models.generate_content(
-                        model='gemini-3.5-flash-lite',
-                        contents=prompt
-                    )
+                    response = client.models.generate_content(model='gemini-3.5-flash-lite', contents=prompt, config=types.GenerateContentConfig(tools=[{'google_search': {}}]))
                     ai_text = response.text
                     status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
                     break 
