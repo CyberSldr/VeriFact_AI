@@ -53,7 +53,7 @@ if st.button("Verify Claim", type="primary"):
             
             st.write("Step 2: Initializing AI Linguistic Analysis...")
             current_date = datetime.date.today().strftime('%B %d, %Y')
-                prompt = (f'Today is {current_date}. Use live Google Search to verify recent news before answering. ' + 
+            prompt = (f'Today is {current_date}. Use live Google Search to verify recent news before answering. ' + 
                 f"Analyze this claim for misinformation potential: '{user_input}'. "
                 "Structure your response with: \n"
                 "1. Credibility Score (0-100%)\n"
