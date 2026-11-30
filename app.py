@@ -10,7 +10,7 @@ from google import genai
 # --- CONFIGURATION ---
 try:
     GOOGLE_API_KEY = st.secrets["GOOGLE_API_KEY"]
-    client = genai.Client(api_key=GOOGLE_API_KEY)
+    client = genai.Client(api_key=GOOGLE_API_KEY, http_options={'timeout': 10000})
 except Exception as e:
     st.error("Missing API Key! Please add GOOGLE_API_KEY to your Streamlit secrets.")
     st.stop()
