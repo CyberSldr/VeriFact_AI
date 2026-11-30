@@ -66,7 +66,13 @@ if st.button("Verify Claim", type="primary"):
             max_retries = 3
             for i in range(max_retries):
                 try:
-                    response = client.models.generate_content(model='gemini-3.5-flash-lite', contents=prompt, config=types.GenerateContentConfig(tools=[{'google_search': {}}]))
+                    try:
+                        response = client.models.generate_content(model='gemini-2.5-flash', contents=prompt, config=types.GenerateContentConfig(tools=[{'google_search': {}}]))
+                    except Exception as e:
+                        if '429' in str(e):
+                            response = client.models.generate_content(model='gemini-2.5-flash', contents=prompt)
+                        else:
+                            raise e
                     ai_text = response.text
                     status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
                     break 
