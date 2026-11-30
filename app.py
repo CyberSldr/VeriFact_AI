@@ -66,13 +66,25 @@ if st.button("Verify Claim", type="primary"):
             max_retries = 3
             for i in range(max_retries):
                 try:
+                    models_to_try = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']
+                response = None
+                last_err = None
+                for m in models_to_try:
                     try:
-                        response = client.models.generate_content(model='gemini-3.8-flash', contents=prompt, config=types.GenerateContentConfig(tools=[{'google_search': {}}], thinking_config=types.ThinkingConfig(thinking_budget=0)))
+                        response = client.models.generate_content(
+                            model=m,
+                            contents=prompt,
+                            config=types.GenerateContentConfig(tools=[{'google_search': {}}])
+                        )
+                        break
                     except Exception as e:
-                        if '429' in str(e):
-                            response = client.models.generate_content(model='gemini-3.8-flash', contents=prompt)
-                        else:
-                            raise e
+                        last_err = e
+                        if any(code in str(e) for code in ['503', '429', 'UNAVAILABLE', 'RESOURCE_EXHAUSTED']):
+                            st.write(f"?? `{m}` busy/limited, failing over to backup model...")
+                            continue
+                        raise e
+                if response is None:
+                    raise last_err
                     ai_text = response.text
                     status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
                     break 
