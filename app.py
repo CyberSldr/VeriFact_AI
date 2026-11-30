@@ -65,7 +65,6 @@ if st.button("Verify Claim", type="primary"):
             ai_text = ""
             max_retries = 3
             for i in range(max_retries):
-                try:
                     models_to_try = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']
                 response = None
                 last_err = None
