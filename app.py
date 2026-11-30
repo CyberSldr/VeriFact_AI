@@ -51,7 +51,7 @@ if st.button("Verify Claim", type="primary"):
             st.write("Step 1: Searching global fact-check databases...")
             claims = get_fact_check(user_input)
             
-            st.write("Step 2: Initializing AI Linguistic Analysis...")
+            st.write("Step 2: Scanning live global news & running AI analysis (takes ~5-8s)...")
             current_date = datetime.date.today().strftime('%B %d, %Y')
             prompt = (f'Today is {current_date}. Use live Google Search to verify recent news before answering. ' + 
                 f"Analyze this claim for misinformation potential: '{user_input}'. "
@@ -67,7 +67,7 @@ if st.button("Verify Claim", type="primary"):
             for i in range(max_retries):
                 try:
                     try:
-                        response = client.models.generate_content(model='gemini-3.8-flash', contents=prompt, config=types.GenerateContentConfig(tools=[{'google_search': {}}]))
+                        response = client.models.generate_content(model='gemini-3.8-flash', contents=prompt, config=types.GenerateContentConfig(tools=[{'google_search': {}}], thinking_config=types.ThinkingConfig(thinking_budget=0)))
                     except Exception as e:
                         if '429' in str(e):
                             response = client.models.generate_content(model='gemini-3.8-flash', contents=prompt)
