@@ -1,7 +1,9 @@
 import streamlit as st
 import requests
 import time
+
 from google import genai
+
 
 # --- CONFIGURATION ---
 try:
@@ -62,7 +64,7 @@ if st.button("Verify Claim", type="primary"):
             for i in range(max_retries):
                 try:
                     response = client.models.generate_content(
-                        model='gemini-3-flash-preview',
+                        model='gemini-3.5-flash-lite',
                         contents=prompt
                     )
                     ai_text = response.text
