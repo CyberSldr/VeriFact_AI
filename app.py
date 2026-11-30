@@ -63,40 +63,33 @@ if st.button("Verify Claim", type="primary"):
             )
             
             ai_text = ""
-            max_retries = 3
-            for i in range(max_retries):
-                    models_to_try = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']
-                response = None
-                last_err = None
-                for m in models_to_try:
-                    try:
-                        response = client.models.generate_content(
-                            model=m,
-                            contents=prompt,
-                            config=types.GenerateContentConfig(tools=[{'google_search': {}}])
+            models_to_try = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash"]
+            last_err = None
+            for m in models_to_try:
+                try:
+                    response = client.models.generate_content(
+                        model=m,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            tools=[{"google_search": {}}],
+                            http_options={"timeout": 12000}
                         )
-                        break
-                    except Exception as e:
-                        last_err = e
-                        if any(code in str(e) for code in ['503', '429', 'UNAVAILABLE', 'RESOURCE_EXHAUSTED']):
-                            st.write(f"?? `{m}` busy/limited, failing over to backup model...")
-                            continue
-                        raise e
-                if response is None:
-                    raise last_err
+                    )
                     ai_text = response.text
-                    status.update(label="✅ Analysis Complete!", state="complete", expanded=False)
-                    break 
+                    status.update(label="? Analysis Complete!", state="complete", expanded=False)
+                    break
                 except Exception as e:
-                    if "503" in str(e) and i < max_retries - 1:
-                        st.write(f"⚠️ Server busy, retrying in {i+2} seconds...")
-                        time.sleep(i + 2)
+                    last_err = e
+                    if any(code in str(e) for code in ["503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED"]):
+                        st.write(f"?? `{m}` busy/limited, switching to backup model...")
                         continue
-                    else:
-                        status.update(label="❌ AI Analysis Failed", state="error")
-                        st.error(f"Error: {e}")
-                        st.stop()
-
+                    status.update(label="? AI Analysis Failed", state="error")
+                    st.error(f"Error: {e}")
+                    st.stop()
+            if not ai_text:
+                status.update(label="? AI Analysis Failed", state="error")
+                st.error(f"All models unavailable. Last error: {last_err}")
+                st.stop()
         # --- DISPLAY RESULTS ---
         st.divider()
         if claims:
